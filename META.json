@@ -4,7 +4,7 @@
       "Dan Book <dbook@cpan.org>"
    ],
    "dynamic_config" : 0,
-   "generated_by" : "Dist::Zilla version 6.037, CPAN::Meta::Converter version 2.150010",
+   "generated_by" : "Dist::Zilla version 6.040, CPAN::Meta::Converter version 2.150015",
    "license" : [
       "artistic_2"
    ],
@@ -65,7 +65,7 @@
    "provides" : {
       "Minion::Backend::SQLite" : {
          "file" : "lib/Minion/Backend/SQLite.pm",
-         "version" : "v6.0.0"
+         "version" : "v6.0.1"
       }
    },
    "release_status" : "stable",
@@ -84,7 +84,7 @@
          "web" : "https://web.libera.chat/#mojo"
       }
    },
-   "version" : "v6.0.0",
+   "version" : "v6.0.1",
    "x_contributors" : [
       "Dan Book <grinnz@grinnz.com>",
       "Oliver Kurz <okurz@suse.de>",
@@ -92,8 +92,8 @@
       "Stefan Adams <s1037989@gmail.com>",
       "yrjustice <43676784+yrjustice@users.noreply.github.com>"
    ],
-   "x_generated_by_perl" : "v5.42.1",
-   "x_serialization_backend" : "Cpanel::JSON::XS version 4.40",
+   "x_generated_by_perl" : "v5.44.0",
+   "x_serialization_backend" : "Cpanel::JSON::XS version 4.83",
    "x_spdx_expression" : "Artistic-2.0",
    "x_static_install" : 1
 }
