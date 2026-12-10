@@ -22,9 +22,9 @@ subtest 'Nothing to repair' => sub {
 };
 
 subtest 'Migrate up and down' => sub {
-  is $minion->backend->sqlite->migrations->active, 11, 'active version is 11';
+  is $minion->backend->sqlite->migrations->active, 12, 'active version is 12';
   is $minion->backend->sqlite->migrations->migrate(0)->active, 0, 'active version is 0';
-  is $minion->backend->sqlite->migrations->migrate->active, 11, 'active version is 11';
+  is $minion->backend->sqlite->migrations->migrate->active, 12, 'active version is 12';
 };
 
 subtest 'Register and unregister' => sub {
@@ -1298,6 +1298,23 @@ subtest 'Stopping jobs' => sub {
   is $job->info->{state},  'failed', 'right state';
   ok $job->info->{result}, 'error message in result';
   $worker->unregister;
+};
+
+subtest 'List children of jobs' => sub {
+  my $id     = $minion->enqueue('test');
+  my $id2    = $minion->enqueue('test');
+  my $child  = $minion->enqueue(test => [] => {parents => [$id]});
+  my $child2 = $minion->enqueue(test => [] => {parents => [$id, $id2]});
+  my $child3 = $minion->enqueue(test => [] => {parents => [$id2, $id]});
+  my $jobs   = $minion->backend->list_jobs(0, 10, {ids => [$id, $id2, $child]})->{jobs};
+  is_deeply [map { $_->{id} } @$jobs], [$child, $id2, $id], 'right jobs, newest first';
+  is_deeply $jobs->[2]{children}, [$child, $child2, $child3], 'right children';
+  is_deeply $jobs->[1]{children}, [$child2, $child3], 'right children';
+  is_deeply $jobs->[0]{children}, [], 'no children';
+  my $page = $minion->backend->list_jobs(1, 2, {ids => [$id, $id2, $child]})->{jobs};
+  is_deeply [map { $_->{id} } @$page], [$id2, $id], 'right jobs with offset and limit';
+  is_deeply $page->[1]{children}, [$child, $child2, $child3], 'right children with offset and limit';
+  $minion->job($_)->remove for $id, $id2, $child, $child2, $child3;
 };
 
 subtest 'Job dependencies' => sub {

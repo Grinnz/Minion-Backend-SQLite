@@ -183,11 +183,10 @@ sub list_jobs {
 
   my $where_str = @where ? 'where ' . join(' and ', @where) : '';
 
+  # Children are looked up once for the whole page, through the partial index
+  # on parents; "+child.id" keeps the planner from scanning the table for its order
   my $jobs = $self->sqlite->db->query(
-    qq{select id, args, attempts,
-       (select json_group_array(distinct child.id)
-         from minion_jobs as child, json_each(child.parents) as parent_id
-         where j.id = parent_id.value) as children,
+    qq{with page as (select id, args, attempts,
        strftime('%s',created) as created, strftime('%s',delayed) as delayed,
        strftime('%s',expires) as expires, strftime('%s',finished) as finished,
        lax, notes, parents, priority, queue, result,
@@ -195,7 +194,16 @@ sub list_jobs {
        strftime('%s',started) as started, state, task,
        strftime('%s','now') as time, worker
        from minion_jobs as j
-       $where_str order by id desc limit ? offset ?},
+       $where_str order by id desc limit ? offset ?),
+     children as (select parent, json_group_array(distinct id) as children
+       from (select parent_id.value as parent, child.id as id
+         from minion_jobs as child, json_each(child.parents) as parent_id
+         where child.parents != '[]' and parent_id.value in (select id from page)
+         order by +child.id)
+       group by parent)
+     select page.*, coalesce(children.children, '[]') as children
+     from page left join children on children.parent = page.id
+     order by page.id desc},
     @where_params, $limit, $offset
   )->expand(json => [qw(args children notes parents result)])->hashes->to_array;
 
@@ -1799,3 +1807,9 @@ create index minion_schedules_next_run on minion_schedules (next_run) where not 
 
 -- 11 down
 drop table if exists minion_schedules;
+
+-- 12 up
+create index if not exists minion_jobs_parents on minion_jobs (parents) where parents != '[]';
+
+-- 12 down
+drop index if exists minion_jobs_parents;
